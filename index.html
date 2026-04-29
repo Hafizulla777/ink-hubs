@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InkHub - Find Your Perfect Tattoo Artist & Design</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+          colors: {
+            primary: '#e11d48',
+            secondary: '#0f172a',
+            muted: '#64748b',
+            surface: '#f8fafc',
+            border: '#e2e8f0'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --primary: #e11d48;
+      --secondary: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #ffffff;
+      color: var(--secondary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+    .reveal { opacity: 0; transform: translateY(20px); transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+    .reveal.active { opacity: 1; transform: translateY(0); }
+
+    .design-card { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+    .design-card:hover { transform: translateY(-5px); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); }
+    .artist-card:hover { border-color: var(--primary); }
+
+    .search-input:focus, .form-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.1); }
+
+    .tag-btn { transition: all 0.2s ease; }
+    .tag-btn:hover, .tag-btn.active { background-color: var(--primary); color: white; border-color: var(--primary); }
+
+    .fab { position: fixed; bottom: 2rem; right: 2rem; z-index: 50; box-shadow: 0 10px 15px -3px rgba(225, 29, 72, 0.5); transition: transform 0.2s ease; }
+    .fab:hover { transform: scale(1.05); }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); z-index: 100; display: flex; align-items: center; justify-content: center; opacity: 0; visibility: hidden; transition: all 0.3s ease; }
+    .modal-overlay.active { opacity: 1; visibility: visible; }
+    .modal-content { background: white; width: 100%; max-width: 450px; border-radius: 16px; overflow: hidden; transform: scale(0.9) translateY(20px); transition: transform 0.3s ease; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); }
+    .modal-overlay.active .modal-content { transform: scale(1) translateY(0); }
+
+    /* Status Badges */
+    .status-badge { padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; }
+    .status-pending { background-color: #fff7ed; color: #c2410c; border: 1px solid #ffedd5; }
+    .status-confirmed { background-color: #ecfdf5; color: #047857; border: 1px solid #d1fae5; }
+    .status-completed { background-color: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+
+    /* Mobile Menu Styles (ADDED) */
+    .mobile-menu {
+      position: fixed;
+      top: 0;
+      right: -100%; /* Hidden by default */
+      width: 80%;
+      max-width: 300px;
+      height: 100%;
+      background-color: white;
+      z-index: 200;
+      box-shadow: -5px 0 20px rgba(0,0,0,0.1);
+      transition: right 0.3s ease-in-out;
+      padding: 2rem;
+    }
+    .mobile-menu.active {
+      right: 0;
+    }
+    .mobile-menu-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 199;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s ease;
+    }
+    .mobile-menu-overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Hamburger Animation */
+    .hamburger span {
+      display: block;
+      width: 24px;
+      height: 2px;
+      background: var(--secondary);
+      margin-bottom: 5px;
+      transition: all 0.3s ease;
+    }
+    .hamburger.active span:nth-child(1) {
+      transform: rotate(45deg) translate(5px, 5px);
+    }
+    .hamburger.active span:nth-child(2) {
+      opacity: 0;
+    }
+    .hamburger.active span:nth-child(3) {
+      transform: rotate(-45deg) translate(5px, -5px);
+    }
+  </style>
+</head>
+<body class="bg-white">
+
+  <!-- Navigation -->
+  <nav class="sticky top-0 z-50 bg-white/80 backdrop-blur-lg border-b border-slate-100">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16">
+        <!-- Logo -->
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M16 11a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+          </div>
+          <span class="text-xl font-bold text-secondary tracking-tight">InkHub</span>
+        </div>
+
+        <!-- Desktop Links (Hidden on Mobile) -->
+        <div class="hidden md:flex items-center gap-8">
+          <a href="#designs" class="text-sm font-medium text-muted hover:text-secondary transition-colors">Designs</a>
+          <a href="#artists" class="text-sm font-medium text-muted hover:text-secondary transition-colors">Artists</a>
+          <a href="#admin" class="text-sm font-medium text-muted hover:text-secondary transition-colors">Admin</a>
+          <a href="#booking" class="text-sm font-medium text-muted hover:text-secondary transition-colors">Booking</a>
+        </div>
+
+        <!-- Right Side Actions -->
+        <div class="flex items-center gap-3">
+          <button onclick="openAuthModal('login')" class="hidden sm:block text-sm font-semibold text-secondary hover:text-primary transition-colors">Login</button>
+          <button onclick="openAuthModal('signup')" class="hidden sm:block px-4 py-2 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-rose-700 transition-colors shadow-sm">Sign Up</button>
+          
+          <!-- Hamburger Button (Visible on Mobile only) -->
+          <button id="hamburger-btn" class="hamburger md:hidden p-2 focus:outline-none" onclick="toggleMobileMenu()">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Mobile Menu Overlay -->
+  <div id="mobile-overlay" class="mobile-menu-overlay" onclick="toggleMobileMenu()"></div>
+
+  <!-- Mobile Menu Panel (ADDED) -->
+  <div id="mobile-menu" class="mobile-menu">
+    <div class="flex flex-col gap-6 pt-8">
+      <a href="#designs" onclick="toggleMobileMenu()" class="text-lg font-semibold text-secondary hover:text-primary transition-colors">Designs</a>
+      <a href="#artists" onclick="toggleMobileMenu()" class="text-lg font-semibold text-secondary hover:text-primary transition-colors">Artists</a>
+      <a href="#admin" onclick="toggleMobileMenu()" class="text-lg font-semibold text-secondary hover:text-primary transition-colors">Admin</a>
+      <a href="#booking" onclick="toggleMobileMenu()" class="text-lg font-semibold text-secondary hover:text-primary transition-colors">Booking</a>
+      <div class="border-t border-slate-100 pt-6 flex flex-col gap-3">
+        <button onclick="openAuthModal('login'); toggleMobileMenu();" class="w-full py-2 border border-slate-200 rounded-lg text-sm font-semibold text-secondary">Login</button>
+        <button onclick="openAuthModal('signup'); toggleMobileMenu();" class="w-full py-2 bg-primary text-white rounded-lg text-sm font-semibold">Sign Up</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hero Section -->
+  <section class="relative bg-gradient-to-b from-slate-50 to-white pt-10 pb-20 overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
+      <h1 class="text-4xl md:text-5xl lg:text-6xl font-extrabold text-secondary tracking-tight leading-tight mb-6 reveal">
+        Find Your Next <span class="text-primary">Tattoo</span> Idea
+      </h1>
+      <p class="text-lg text-muted max-w-2xl mx-auto mb-10 reveal" style="transition-delay: 0.1s;">
+        Explore thousands of designs and connect with the best tattoo artists in your city.
+      </p>
+
+      <div class="max-w-3xl mx-auto bg-white p-4 rounded-2xl shadow-xl border border-slate-100 reveal" style="transition-delay: 0.2s;">
+        <div class="flex flex-col md:flex-row gap-3">
+          <div class="flex-1 relative">
+            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+              <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            </div>
+            <input type="text" id="hero_search_input" placeholder="Search for designs (e.g., Dragon, Minimalist)" class="search-input w-full pl-12 pr-4 py-3 border border-slate-200 rounded-lg text-sm">
+          </div>
+          <select id="hero_location" class="w-full md:w-48 px-4 py-3 border border-slate-200 rounded-lg text-sm text-muted bg-white focus:outline-none focus:border-primary">
+            <option>All Locations</option>
+            <option>Mumbai</option>
+            <option>Delhi</option>
+            <option>Bangalore</option>
+          </select>
+          <button onclick="scrollToSection('designs')" class="w-full md:w-auto px-8 py-3 bg-secondary text-white font-semibold rounded-lg hover:bg-slate-800 transition-colors">Search</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-2 mt-6 reveal" style="transition-delay: 0.3s;">
+        <span class="text-xs text-muted mr-2 self-center">Popular:</span>
+        <button onclick="filterDesignsUI('tribal')" class="px-3 py-1 text-xs font-medium border border-slate-200 rounded-full hover:border-primary hover:text-primary transition-colors">Tribal</button>
+        <button onclick="filterDesignsUI('realism')" class="px-3 py-1 text-xs font-medium border border-slate-200 rounded-full hover:border-primary hover:text-primary transition-colors">Realism</button>
+        <button onclick="filterDesignsUI('minimalist')" class="px-3 py-1 text-xs font-medium border border-slate-200 rounded-full hover:border-primary hover:text-primary transition-colors">Geometric</button>
+      </div>
+    </div>
+    
+    <div class="absolute top-20 left-10 w-64 h-64 bg-rose-100 rounded-full filter blur-3xl opacity-50 mix-blend-multiply"></div>
+    <div class="absolute bottom-10 right-10 w-64 h-64 bg-slate-100 rounded-full filter blur-3xl opacity-50 mix-blend-multiply"></div>
+  </section>
+
+  <!-- Trending Designs Section -->
+  <section id="designs" class="py-16 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center mb-8">
+        <div>
+          <h2 class="text-2xl font-bold text-secondary reveal">Trending Designs</h2>
+          <p class="text-sm text-muted mt-1 reveal" style="transition-delay: 0.1s;">Explore curated collection of tattoo flash</p>
+        </div>
+        <a href="#" class="text-sm font-semibold text-primary hover:underline reveal" style="transition-delay: 0.2s;">View All</a>
+      </div>
+
+      <div class="flex gap-2 overflow-x-auto pb-4 mb-6 reveal" id="filterContainer">
+        <button class="tag-btn active px-4 py-2 text-sm font-medium border border-slate-200 rounded-full whitespace-nowrap" data-filter="all">All Styles</button>
+        <button class="tag-btn px-4 py-2 text-sm font-medium border border-slate-200 rounded-full whitespace-nowrap" data-filter="tribal">Tribal</button>
+        <button class="tag-btn px-4 py-2 text-sm font-medium border border-slate-200 rounded-full whitespace-nowrap" data-filter="realism">Realism</button>
+        <button class="tag-btn px-4 py-2 text-sm font-medium border border-slate-200 rounded-full whitespace-nowrap" data-filter="minimalist">Minimalist</button>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6" id="designsGrid"></div>
+    </div>
+  </section>
+
+  <!-- Top Artists Section -->
+  <section id="artists" class="py-16 bg-slate-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-12">
+        <h2 class="text-2xl font-bold text-secondary reveal">Top Rated Artists</h2>
+        <p class="text-sm text-muted mt-1 reveal" style="transition-delay: 0.1s;">Book sessions with the best in the industry</p>
+      </div>
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" id="artistsList"></div>
+    </div>
+  </section>
+
+  <!-- Stats Section -->
+  <section class="py-16 bg-secondary text-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
+        <div class="reveal"><p class="text-3xl md:text-4xl font-bold text-primary">2,500+</p><p class="text-sm text-slate-300 mt-1">Verified Designs</p></div>
+        <div class="reveal" style="transition-delay: 0.1s;"><p class="text-3xl md:text-4xl font-bold text-primary">450+</p><p class="text-sm text-slate-300 mt-1">Professional Artists</p></div>
+        <div class="reveal" style="transition-delay: 0.2s;"><p class="text-3xl md:text-4xl font-bold text-primary">120+</p><p class="text-sm text-slate-300 mt-1">Partner Studios</p></div>
+        <div class="reveal" style="transition-delay: 0.3s;"><p class="text-3xl md:text-4xl font-bold text-primary">50k+</p><p class="text-sm text-slate-300 mt-1">Happy Customers</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Admin Dashboard -->
+  <section id="admin" class="py-20 bg-slate-50 border-t border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      
+      <div class="flex justify-between items-center mb-10">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-widest text-primary mb-1 block">Control Panel</span>
+          <h2 class="text-3xl font-bold text-secondary reveal">Booking Admin</h2>
+        </div>
+        <div class="reveal" style="transition-delay: 0.2s;">
+           <button class="px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium text-secondary hover:bg-slate-50 transition-colors shadow-sm">
+             Export Data
+           </button>
+        </div>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm reveal active">
+          <div class="flex justify-between items-center mb-4">
+            <div class="p-2 bg-blue-50 rounded-lg">
+               <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            </div>
+          </div>
+          <p class="text-3xl font-bold text-secondary" id="statTotal">3</p>
+          <p class="text-xs text-muted mt-1">Total Appointments</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm reveal active" style="transition-delay: 0.1s;">
+          <div class="flex justify-between items-center mb-4">
+            <div class="p-2 bg-amber-50 rounded-lg">
+               <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+          </div>
+          <p class="text-3xl font-bold text-amber-500" id="statPending">2</p>
+          <p class="text-xs text-muted mt-1">Pending Requests</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm reveal active" style="transition-delay: 0.2s;">
+          <div class="flex justify-between items-center mb-4">
+            <div class="p-2 bg-green-50 rounded-lg">
+               <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+          </div>
+          <p class="text-3xl font-bold text-green-500">1</p>
+          <p class="text-xs text-muted mt-1">Completed Sessions</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm reveal active" style="transition-delay: 0.3s;">
+          <div class="flex justify-between items-center mb-4">
+            <div class="p-2 bg-rose-50 rounded-lg">
+               <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+          </div>
+          <p class="text-3xl font-bold text-secondary">Rs. 45k</p>
+          <p class="text-xs text-muted mt-1">Estimated Earnings</p>
+        </div>
+      </div>
+
+      <!-- Dynamic Table -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden reveal active" style="transition-delay: 0.4s;">
+        <div class="p-4 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
+           <h3 class="font-semibold text-secondary text-sm">Recent Appointments</h3>
+           <span class="text-xs text-muted">Auto-updates on new booking</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left min-w-[800px]">
+            <thead class="text-xs text-muted uppercase bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th class="px-6 py-4 font-semibold">Client</th>
+                <th class="px-6 py-4 font-semibold">Details</th>
+                <th class="px-6 py-4 font-semibold">Artist</th>
+                <th class="px-6 py-4 font-semibold">Schedule</th>
+                <th class="px-6 py-4 font-semibold">Status</th>
+                <th class="px-6 py-4 font-semibold text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="adminTableBody" class="divide-y divide-slate-100">
+              <!-- Rows injected by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Booking Section -->
+  <section id="booking" class="py-20 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid lg:grid-cols-5 gap-12 items-start">
+        
+        <!-- Left: Get in Touch -->
+        <div class="lg:col-span-2 reveal">
+          <span class="text-xs font-bold uppercase tracking-widest text-primary mb-2 block">Contact</span>
+          <h2 class="text-3xl md:text-4xl font-bold text-secondary mb-6">Get In Touch</h2>
+          <p class="text-muted mb-10 leading-relaxed">
+            Have questions? Reach out directly or use the booking form to schedule your next session.
+          </p>
+
+          <div class="space-y-6 mb-10">
+            <div class="flex gap-4 items-start">
+              <div class="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              </div>
+              <div>
+                <h4 class="font-semibold text-secondary">Studio Location</h4>
+                <p class="text-sm text-muted">42 Art District, Andheri West, Mumbai</p>
+              </div>
+            </div>
+            <div class="flex gap-4 items-start">
+              <div class="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+              </div>
+              <div>
+                <h4 class="font-semibold text-secondary">Email Us</h4>
+                <p class="text-sm text-muted">hello@inkhub.in</p>
+              </div>
+            </div>
+            <div class="flex gap-4 items-start">
+              <div class="w-10 h-10 bg-primary/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+              </div>
+              <div>
+                <h4 class="font-semibold text-secondary">Opening Hours</h4>
+                <p class="text-sm text-muted">Mon - Sat: 11AM - 9PM</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Booking Form -->
+        <div class="lg:col-span-3 reveal" style="transition-delay: 0.2s;">
+          <div class="bg-slate-50 p-8 rounded-2xl border border-slate-100 shadow-sm">
+            <h3 class="text-xl font-bold text-secondary mb-6">Book Your Session</h3>
+            <form id="bookingForm" class="space-y-5">
+              
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Full Name *</label>
+                  <input type="text" id="b_name" required class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm" placeholder="John Doe">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Email *</label>
+                  <input type="email" id="b_email" required class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm" placeholder="john@example.com">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Phone Number</label>
+                  <input type="tel" id="b_phone" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm" placeholder="+91 98765 43210">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Preferred Artist</label>
+                  <select id="b_artist" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm text-muted">
+                    <option>Any Available</option>
+                    <option>Vikram Singh</option>
+                    <option>Maya Sharma</option>
+                    <option>Arjun Patel</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Tattoo Description / Idea</label>
+                <input type="text" id="b_desc" class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm" placeholder="e.g. Small geometric lion on forearm">
+              </div>
+
+              <div class="grid grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Date *</label>
+                  <input type="date" id="b_date" required class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Time Slot *</label>
+                  <select id="b_time" required class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm text-muted">
+                    <option value="">Select Time</option>
+                    <option>11:00 AM</option>
+                    <option>01:00 PM</option>
+                    <option>03:00 PM</option>
+                    <option>05:00 PM</option>
+                    <option>07:00 PM</option>
+                  </select>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3 bg-primary text-white font-semibold rounded-lg hover:bg-rose-700 transition-colors shadow-sm mt-2">
+                Confirm Booking
+              </button>
+            </form>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-slate-900 text-white pt-16 pb-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+        <div class="lg:col-span-1">
+          <div class="flex items-center gap-2 mb-5">
+            <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M16 11a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+            </div>
+            <span class="text-xl font-bold tracking-tight">InkHub</span>
+          </div>
+          <p class="text-slate-400 text-sm leading-relaxed">India's largest tattoo discovery platform.</p>
+        </div>
+        <div><h4 class="text-sm font-bold uppercase tracking-wider text-white mb-5">Company</h4><ul class="space-y-3"><li><a href="#" class="text-slate-400 hover:text-white transition-colors text-sm">About Us</a></li></ul></div>
+        <div><h4 class="text-sm font-bold uppercase tracking-wider text-white mb-5">Support</h4><ul class="space-y-3"><li><a href="#" class="text-slate-400 hover:text-white transition-colors text-sm">Help Center</a></li></ul></div>
+        <div><h4 class="text-sm font-bold uppercase tracking-wider text-white mb-5">Legal</h4><ul class="space-y-3"><li><a href="#" class="text-slate-400 hover:text-white transition-colors text-sm">Privacy Policy</a></li></ul></div>
+      </div>
+      <div class="border-t border-slate-800 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+        <p class="text-slate-500 text-xs">&copy; 2024 InkHub Technologies Pvt Ltd. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Modal -->
+  <div id="authModal" class="modal-overlay">
+    <div class="modal-content relative">
+      <button onclick="closeAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 z-10">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+      <div class="flex border-b border-slate-200">
+        <button id="loginTab" onclick="switchTab('login')" class="w-1/2 py-4 text-sm font-semibold text-primary border-b-2 border-primary">Login</button>
+        <button id="signupTab" onclick="switchTab('signup')" class="w-1/2 py-4 text-sm font-semibold text-muted border-b-2 border-transparent hover:text-slate-600">Sign Up</button>
+      </div>
+      <div class="p-8">
+        <form id="loginForm" class="space-y-5">
+          <div><label class="block text-sm font-medium text-secondary mb-1.5">Email Address</label><input type="email" class="w-full px-4 py-2.5 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" placeholder="you@example.com"></div>
+          <div><label class="block text-sm font-medium text-secondary mb-1.5">Password</label><input type="password" class="w-full px-4 py-2.5 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" placeholder="••••••••"></div>
+          <button type="button" onclick="simulateLogin()" class="w-full py-3 bg-primary text-white font-semibold rounded-lg hover:bg-rose-700 transition-colors shadow-sm">Login to Account</button>
+        </form>
+        <form id="signupForm" class="space-y-5 hidden">
+          <div><label class="block text-sm font-medium text-secondary mb-1.5">Full Name</label><input type="text" class="w-full px-4 py-2.5 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" placeholder="John Doe"></div>
+          <div><label class="block text-sm font-medium text-secondary mb-1.5">Email Address</label><input type="email" class="w-full px-4 py-2.5 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" placeholder="you@example.com"></div>
+          <div><label class="block text-sm font-medium text-secondary mb-1.5">Create Password</label><input type="password" class="w-full px-4 py-2.5 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-primary" placeholder="Create a password"></div>
+          <button type="button" onclick="simulateSignup()" class="w-full py-3 bg-secondary text-white font-semibold rounded-lg hover:bg-slate-800 transition-colors shadow-sm">Create Account</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAB -->
+  <button onclick="scrollToSection('booking')" class="fab hidden md:flex items-center gap-2 px-6 py-4 bg-primary text-white font-bold rounded-full shadow-lg" aria-label="Get Quote">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+    Get Quote
+  </button>
+
+  <script>
+    'use strict';
+
+    // ==========================================
+    // DATA LAYER
+    // ==========================================
+    
+    let bookings = [
+      { id: 1, name: 'Rahul Mehta', email: 'rahul@m.com', desc: 'Realism Portrait', artist: 'Vikram Singh', date: '2024-10-24', time: '02:00 PM', status: 'Pending' },
+      { id: 2, name: 'Priya Sharma', email: 'priya@s.com', desc: 'Geometric Sleeve', artist: 'Maya Sharma', date: '2024-10-22', time: '11:00 AM', status: 'Confirmed' },
+      { id: 3, name: 'Ankit Singh', email: 'ankit@s.com', desc: 'Tribal Arm Band', artist: 'Arjun Patel', date: '2024-10-20', time: '04:00 PM', status: 'Completed' }
+    ];
+
+    const designs = [
+      { id: 1, title: 'Maori Chest Piece', style: 'tribal', price: '15,000', image: 'https://images.unsplash.com/photo-1611501275019-9b5cda994e8d?w=400&h=500&fit=crop' },
+      { id: 2, title: 'Lion Realism', style: 'realism', price: '12,000', image: 'https://images.unsplash.com/photo-1562962230-16e4623d36e6?w=400&h=500&fit=crop' },
+      { id: 3, title: 'Geometric Sleeve', style: 'realism', price: '20,000', image: 'https://images.unsplash.com/photo-1598371839696-5c5bb00bdc28?w=400&h=500&fit=crop' },
+      { id: 4, title: 'Minimalist Mountain', style: 'minimalist', price: '3,000', image: 'https://images.unsplash.com/photo-1542727866-6d67b3739c31?w=400&h=500&fit=crop' },
+    ];
+    
+    const artists = [
+      { id: 1, name: 'Vikram Singh', location: 'Mumbai', specialty: 'Realism, Portraits', rating: 4.9, price: 'Rs. 1500/hr', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop' },
+      { id: 2, name: 'Maya Sharma', location: 'Delhi', specialty: 'Geometric, Mandala', rating: 4.8, price: 'Rs. 1200/hr', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop' },
+      { id: 3, name: 'Arjun Patel', location: 'Bangalore', specialty: 'Tribal, Neo-Traditional', rating: 4.9, price: 'Rs. 1800/hr', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop' },
+    ];
+
+    // ==========================================
+    // DOM ELEMENTS
+    // ==========================================
+    const designsGrid = document.getElementById('designsGrid');
+    const artistsList = document.getElementById('artistsList');
+    const filterContainer = document.getElementById('filterContainer');
+    const adminTableBody = document.getElementById('adminTableBody');
+    const bookingForm = document.getElementById('bookingForm');
+    const statTotal = document.getElementById('statTotal');
+    const statPending = document.getElementById('statPending');
+
+    // Mobile Menu Elements (ADDED)
+    const mobileMenu = document.getElementById('mobile-menu');
+    const mobileOverlay = document.getElementById('mobile-overlay');
+    const hamburgerBtn = document.getElementById('hamburger-btn');
+
+    // ==========================================
+    // RENDER FUNCTIONS
+    // ==========================================
+
+    function renderDesigns(filter = 'all') {
+      const filtered = filter === 'all' ? designs : designs.filter(d => d.style === filter);
+      designsGrid.innerHTML = filtered.map((design) => `
+        <div class="design-card bg-white rounded-xl overflow-hidden border border-slate-100 shadow-sm reveal active">
+          <div class="relative aspect-[4/5] overflow-hidden group">
+            <img src="${design.image}" alt="${design.title}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110">
+          </div>
+          <div class="p-4">
+            <h3 class="font-semibold text-secondary text-sm mb-1">${design.title}</h3>
+            <p class="text-sm font-bold text-secondary mt-2">Rs. ${design.price}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderArtists() {
+      artistsList.innerHTML = artists.map((artist) => `
+        <div class="artist-card bg-white p-5 rounded-xl border border-slate-100 shadow-sm flex gap-4 transition-all duration-300 reveal active">
+          <img src="${artist.avatar}" alt="${artist.name}" class="w-20 h-20 rounded-lg object-cover flex-shrink-0">
+          <div class="flex-1">
+            <h3 class="font-bold text-secondary">${artist.name}</h3>
+            <p class="text-xs text-muted mb-2">${artist.specialty}</p>
+            <div class="flex items-center justify-between mt-auto">
+              <span class="text-xs font-semibold text-secondary">${artist.price}</span>
+              <button onclick="handleArtistBooking('${artist.name}')" class="px-4 py-1.5 bg-primary/10 text-primary text-xs font-semibold rounded-md hover:bg-primary hover:text-white transition-colors">
+                Book Now
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAdminTable() {
+      statTotal.textContent = bookings.length;
+      const pendingCount = bookings.filter(b => b.status === 'Pending').length;
+      statPending.textContent = pendingCount;
+
+      adminTableBody.innerHTML = bookings.map((b) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-6 py-4">
+            <div class="font-medium text-secondary">${b.name}</div>
+            <div class="text-xs text-muted">${b.email}</div>
+          </td>
+          <td class="px-6 py-4 text-muted text-sm">${b.desc}</td>
+          <td class="px-6 py-4 text-muted text-sm">${b.artist}</td>
+          <td class="px-6 py-4 text-muted text-sm">
+             <div>${b.date}</div>
+             <div class="text-xs text-primary font-medium">${b.time}</div>
+          </td>
+          <td class="px-6 py-4">
+            <span class="status-badge ${b.status === 'Pending' ? 'status-pending' : b.status === 'Confirmed' ? 'status-confirmed' : 'status-completed'}">
+              ${b.status}
+            </span>
+          </td>
+          <td class="px-6 py-4 text-right">
+            <button onclick="updateBookingStatus(${b.id})" class="text-xs font-semibold text-primary hover:underline">
+              ${b.status === 'Pending' ? 'Confirm' : 'Manage'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // ==========================================
+    // INTERACTION LOGIC
+    // ==========================================
+
+    function scrollToSection(id) {
+      document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function filterDesignsUI(style) {
+      scrollToSection('designs');
+      const buttons = document.querySelectorAll('.tag-btn');
+      buttons.forEach(btn => {
+        if(btn.dataset.filter === style) {
+          btn.click();
+        }
+      });
+    }
+
+    function handleArtistBooking(artistName) {
+      scrollToSection('booking');
+      const artistDropdown = document.getElementById('b_artist');
+      if(artistDropdown) {
+        const options = Array.from(artistDropdown.options);
+        const optionExists = options.some(opt => opt.value === artistName);
+        if(optionExists) {
+          artistDropdown.value = artistName;
+        } else {
+          artistDropdown.value = "Any Available";
+        }
+      }
+    }
+
+    function updateBookingStatus(id) {
+      const index = bookings.findIndex(b => b.id === id);
+      if (index !== -1) {
+        if (bookings[index].status === 'Pending') {
+          bookings[index].status = 'Confirmed';
+        } else if (bookings[index].status === 'Confirmed') {
+          bookings[index].status = 'Completed';
+        } else {
+          bookings[index].status = 'Pending';
+        }
+        renderAdminTable();
+      }
+    }
+
+    // Mobile Menu Logic (ADDED)
+    function toggleMobileMenu() {
+      mobileMenu.classList.toggle('active');
+      mobileOverlay.classList.toggle('active');
+      hamburgerBtn.classList.toggle('active');
+    }
+
+    // Form Submission
+    bookingForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      
+      const newBooking = {
+        id: bookings.length + 1,
+        name: document.getElementById('b_name').value,
+        email: document.getElementById('b_email').value,
+        desc: document.getElementById('b_desc').value || 'Custom Design',
+        artist: document.getElementById('b_artist').value,
+        date: document.getElementById('b_date').value,
+        time: document.getElementById('b_time').value,
+        status: 'Pending'
+      };
+
+      bookings.unshift(newBooking);
+      renderAdminTable();
+      bookingForm.reset();
+      alert('Booking Confirmed! Check the Admin Dashboard.');
+      scrollToSection('admin');
+    });
+
+    // ==========================================
+    // MISC LOGIC
+    // ==========================================
+    
+    const authModal = document.getElementById('authModal');
+    const loginForm = document.getElementById('loginForm');
+    const signupForm = document.getElementById('signupForm');
+    const loginTab = document.getElementById('loginTab');
+    const signupTab = document.getElementById('signupTab');
+
+    function openAuthModal(type) { authModal.classList.add('active'); switchTab(type); }
+    function closeAuthModal() { authModal.classList.remove('active'); }
+    function switchTab(type) {
+      if (type === 'login') {
+        loginForm.classList.remove('hidden'); signupForm.classList.add('hidden');
+        loginTab.classList.add('text-primary', 'border-primary'); loginTab.classList.remove('text-muted', 'border-transparent');
+        signupTab.classList.remove('text-primary', 'border-primary'); signupTab.classList.add('text-muted', 'border-transparent');
+      } else {
+        signupForm.classList.remove('hidden'); loginForm.classList.add('hidden');
+        signupTab.classList.add('text-primary', 'border-primary'); signupTab.classList.remove('text-muted', 'border-transparent');
+        loginTab.classList.remove('text-primary', 'border-primary'); loginTab.classList.add('text-muted', 'border-transparent');
+      }
+    }
+    function simulateLogin() { alert('Login Successful!'); closeAuthModal(); }
+    function simulateSignup() { alert('Account Created!'); closeAuthModal(); }
+    authModal.addEventListener('click', (e) => { if (e.target === authModal) closeAuthModal(); });
+
+    // Init
+    document.addEventListener('DOMContentLoaded', () => {
+      renderDesigns();
+      renderArtists();
+      renderAdminTable();
+
+      filterContainer.addEventListener('click', (e) => {
+        if(e.target.classList.contains('tag-btn')) {
+          document.querySelectorAll('.tag-btn').forEach(btn => btn.classList.remove('active'));
+          e.target.classList.add('active');
+          renderDesigns(e.target.dataset.filter);
+        }
+      });
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('active'); observer.unobserve(entry.target); } });
+      }, { threshold: 0.1 });
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    });
+  </script>
+</body>
+</html>
